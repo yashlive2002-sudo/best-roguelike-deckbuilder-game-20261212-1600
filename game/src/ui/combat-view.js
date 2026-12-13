@@ -87,6 +87,7 @@ export function drawCombat(ctx, run, c, ui, fx, t) {
     }
   });
 
+  drawIncoming(ctx, c);
   drawResonance(ctx, c, selectedCard);
 
   // energy flame
@@ -190,6 +191,20 @@ function drawIntent(ctx, c, f, x, y, t) {
   ctx.restore();
 }
 
+/** Sums every foe's attack intent against the pilgrim's block: what this turn will cost if nothing changes. */
+function drawIncoming(ctx, c) {
+  if (c.outcome) return;
+  const incoming = liveFoes(c).reduce((sum, f) => sum + intentDamage(c, f) * (f.intent?.hits || 1), 0);
+  const block = c.player.block;
+  const lose = Math.max(0, incoming - block);
+  const x = PLAYER_POS.x;
+  const y = 168;
+  inkRect(ctx, x - 120, y - 22, 240, 50, 14, { fill: 'rgba(42,14,8,0.88)', stroke: lose > 0 ? '#e0412a' : '#4f86b8', lineWidth: 3 });
+  icon(ctx, 'sword', x - 98, y + 3, 24, '#ffd6c8');
+  text(ctx, `INCOMING ${incoming}`, x - 80, y + 2, { size: 17, weight: 'bold', color: '#ffd6c8' });
+  text(ctx, lose > 0 ? `block ${block} -> you lose ${lose} HP` : `block ${block} -> fully guarded`, x - 80, y + 21, { size: 13, weight: 'bold', color: lose > 0 ? '#ffb39a' : '#a8d4ff' });
+}
+
 function drawResonance(ctx, c, selectedCard) {
   const x = 270;
   const y = 92;
@@ -197,7 +212,7 @@ function drawResonance(ctx, c, selectedCard) {
   text(ctx, 'RESONANCE', x - 236, y - 2, { size: 14, weight: 'bold', color: '#e7b54a' });
   text(ctx, 'same ink in a row = +3 dmg / +2 block per link', x - 236, y + 34, { size: 12, color: '#e8d2a0' });
   const links = c.links.filter((l) => l.ink !== 'plain').slice(-7);
-  let lx = x - 100;
+  let lx = x - 130;
   if (!links.length) text(ctx, 'play a card to start a chain', lx, y + 16, { size: 15, color: '#c8b088' });
   links.forEach((l, i) => {
     const ink = INKS[l.ink];
@@ -219,6 +234,25 @@ function drawResonance(ctx, c, selectedCard) {
     text(ctx, String(l.link), lx, y + 16, { size: 16, weight: 'bold', align: 'center', color: '#fff' });
     lx += 40;
   });
+  if (links.length && c.chain.ink && c.chain.ink !== 'plain') {
+    const ink = INKS[c.chain.ink];
+    const nx = lx;
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(nx - 24, y + 10);
+    ctx.lineTo(nx - 12, y + 10);
+    ctx.strokeStyle = '#ffd36a';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(nx, y + 10, 15, 0, Math.PI * 2);
+    ctx.strokeStyle = ink.light;
+    ctx.stroke();
+    ctx.restore();
+    text(ctx, String(c.chain.count + 1), nx, y + 16, { size: 16, weight: 'bold', align: 'center', color: ink.light });
+    text(ctx, `+${c.chain.count * RESONANCE_DMG_PER_LINK}`, nx + 22, y + 16, { size: 16, weight: 'bold', color: '#ffd36a' });
+  }
   const n = c.chain.count;
   if (n >= 1 && c.chain.ink) {
     const ink = INKS[c.chain.ink];
