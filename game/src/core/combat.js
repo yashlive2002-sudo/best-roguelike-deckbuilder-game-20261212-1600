@@ -152,7 +152,7 @@ export function playCard(c, handIndex, targetIndex) {
 
   if (fx.exhaust || info.kind === 'Power') c.exhaust.push(card);
   else c.discard.push(card);
-  c.fx.push({ type: 'played', card, ink: info.ink });
+  c.fx.push({ type: 'played', card, ink: info.ink, target: fx.aoe || !needsTarget(card) ? null : c.foes.indexOf(target) });
   checkOutcome(c);
   return true;
 }

@@ -86,7 +86,35 @@ function drawEmblem(ctx, info, cx, cy) {
   glow(ctx, cx, cy, 40, '#fff4d0', 0.6);
   icon(ctx, KIND_ICON[info.kind] || 'eye', cx, cy, 38, '#2a1608', '#fff6e0');
   icon(ctx, ink.glyph, cx + 22, cy + 16, 20, ink.dark);
+  // up to three marks for what the card does beyond its kind, so each card reads differently
+  const marks = effectMarks(info.fx).slice(0, 3);
+  marks.forEach(([name, col], i) => {
+    const mx = cx - 48 + i * 22;
+    ctx.beginPath();
+    ctx.arc(mx, cy - 18, 10, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff6e0';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#2a1608';
+    ctx.stroke();
+    icon(ctx, name, mx, cy - 18, 14, col);
+  });
+  if (info.fx.hits > 1 || info.fx.aoe) {
+    const tag = info.fx.hits > 1 ? `x${info.fx.hits}` : 'ALL';
+    text(ctx, tag, cx + 50, cy - 12, { size: 15, weight: 'bold', align: 'center', color: '#fff6e0', stroke: '#2a1608', strokeWidth: 4 });
+  }
   ctx.restore();
+}
+
+const MARKS = [
+  ['burn', 'flame', '#d9572b'], ['doubleBurn', 'flame', '#7a2410'], ['rot', 'leaf', '#4f8f3a'], ['doubleRot', 'leaf', '#22431a'],
+  ['weak', 'drop', '#7a6aa0'], ['crack', 'crack', '#a08040'], ['draw', 'cards', '#2f78b7'], ['energy', 'wick', '#c98a2b'],
+  ['heal', 'heart', '#c8321f'], ['thorns', 'thorn', '#3a6a2a'], ['kindle', 'up', '#b8321f'], ['wild', 'eye', '#8a5ab8'],
+  ['chainUp', 'up', '#e7b54a'], ['retain', 'shield', '#4f86b8'],
+];
+
+function effectMarks(fx) {
+  return MARKS.filter(([key]) => fx[key]).map(([, name, col]) => [name, col]);
 }
 
 /** A small face-down pile with its count, for draw and discard; (x, y) is its top-left. */

@@ -2,10 +2,11 @@
 // and the resonance banner. It turns the rule events in `combat.fx` into short-lived drawings.
 
 import { text, glow } from './draw-kit.js';
-import { INKS } from '../data/cards.js';
+import { INKS, cardInfo } from '../data/cards.js';
+import { drawCard } from './card-view.js';
 
 export function createFx() {
-  return { floats: [], sparks: [], shake: 0, banner: null, flash: 0 };
+  return { floats: [], sparks: [], flights: [], shake: 0, banner: null, flash: 0 };
 }
 
 const STATUS_COLOR = { burn: '#ff7a2a', rot: '#7fbf4a', weak: '#9a8ab8', crack: '#e0c070', kindle: '#ff5a3a', thorns: '#5a8a3a' };
@@ -49,9 +50,12 @@ export function absorbEvents(fx, events, where, sfx, foes) {
         fx.banner = { text: `RESONANCE x${e.count}`, sub: `+${(e.count - 1) * 3} damage · +${(e.count - 1) * 2} block`, color: INKS[e.ink].color, life: 1.3 };
         sfx?.chain(e.count);
         break;
-      case 'played':
+      case 'played': {
+        const to = e.target != null && e.target >= 0 ? where('foe', e.target) : where('player', -1);
+        fx.flights.push({ info: cardInfo(e.card), x0: 640, y0: 640, x1: to.x, y1: to.y - 40, k: 0 });
         sfx?.card();
         break;
+      }
       case 'slain':
         if (foes[e.index]) foes[e.index].anim.dying = true;
         sfx?.slain();
@@ -87,6 +91,8 @@ export function updateFx(fx, dt, foes) {
     s.vy += 900 * dt;
   }
   fx.sparks = fx.sparks.filter((s) => s.life > 0);
+  for (const f of fx.flights) f.k += dt * 3.2;
+  fx.flights = fx.flights.filter((f) => f.k < 1);
   fx.shake = Math.max(0, fx.shake - dt * 2.2);
   fx.flash = Math.max(0, fx.flash - dt * 2);
   if (fx.banner) {
@@ -103,6 +109,12 @@ export function updateFx(fx, dt, foes) {
 }
 
 export function drawFx(ctx, fx) {
+  for (const f of fx.flights) {
+    const e = 1 - (1 - f.k) * (1 - f.k);
+    ctx.globalAlpha = 1 - f.k * 0.8;
+    drawCard(ctx, f.info, f.x0 + (f.x1 - f.x0) * e, f.y0 + (f.y1 - f.y0) * e - Math.sin(f.k * Math.PI) * 80, { scale: 1 - f.k * 0.55, rot: f.k * 0.6 });
+    ctx.globalAlpha = 1;
+  }
   for (const s of fx.sparks) {
     if (s.delay > 0) continue;
     ctx.globalAlpha = Math.max(0, s.life);

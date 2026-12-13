@@ -48,20 +48,23 @@ export function drawReward(ctx, run, room, ui) {
     const info = cardInfo({ id, upgraded: false });
     drawCard(ctx, info, x, 410, { scale: 1.3, hover: ui.hoverChoice === i, hotkey: String(i + 1) });
     const def = CARD_DEFS[id];
-    text(ctx, def.rarity.toUpperCase(), x, 270, { size: 14, weight: 'bold', align: 'center', color: def.rarity === 'rare' ? '#b8952a' : def.rarity === 'uncommon' ? '#2f78b7' : '#6a5a4a' });
+    text(ctx, def.rarity.toUpperCase(), x, 258, { size: 14, weight: 'bold', align: 'center', color: def.rarity === 'rare' ? '#b8952a' : def.rarity === 'uncommon' ? '#2f78b7' : '#6a5a4a' });
     regions.push({ x: x - 98, y: 270, w: 196, h: 280, action: { type: 'takeCard', id } });
+    const same = run.deck.filter((c) => CARD_DEFS[c.id].ink === def.ink).length;
+    const fit = def.ink === 'plain' ? 'Wax: keeps any chain going' : `chains with your ${same} ${INKS[def.ink].name} cards`;
+    text(ctx, fit, x, 586, { size: 15, weight: 'bold', align: 'center', color: INKS[def.ink].dark });
   });
   // what your deck holds, by ink
   const counts = { ember: 0, tide: 0, moss: 0, plain: 0 };
   run.deck.forEach((c) => counts[CARD_DEFS[c.id].ink]++);
   let x = 330;
-  text(ctx, 'YOUR DECK:', x - 10, 622, { size: 16, weight: 'bold', align: 'right' });
+  text(ctx, 'YOUR DECK:', x - 10, 630, { size: 16, weight: 'bold', align: 'right' });
   for (const [ink, n] of Object.entries(counts)) {
-    icon(ctx, INKS[ink].glyph, x + 12, 616, 22, INKS[ink].color);
-    text(ctx, `${INKS[ink].name} ${n}`, x + 28, 622, { size: 16, weight: 'bold', color: INKS[ink].dark });
+    icon(ctx, INKS[ink].glyph, x + 12, 624, 22, INKS[ink].color);
+    text(ctx, `${INKS[ink].name} ${n}`, x + 28, 630, { size: 16, weight: 'bold', color: INKS[ink].dark });
     x += 120;
   }
-  button(ctx, regions, 540, 650, 200, 52, 'SKIP  [S]', { type: 'takeCard', id: null }, { fill: '#5a4a3a', size: 18 });
+  button(ctx, regions, 540, 656, 200, 50, 'SKIP  [S]', { type: 'takeCard', id: null }, { fill: '#5a4a3a', size: 18 });
   drawCountBand(ctx, run.seed);
   return regions;
 }
